@@ -1,0 +1,26 @@
+{
+  "name": "@halflife/mcp",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "halflife-mcp": "./src/server.ts"
+  },
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "start:http": "MCP_TRANSPORT=http tsx src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "client": "tsx scripts/client-cli.ts",
+    "smoke": "tsx scripts/smoke.ts"
+  },
+  "dependencies": {
+    "@halflife/core": "*",
+    "@modelcontextprotocol/sdk": "^1.32.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}
