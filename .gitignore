@@ -1,0 +1,28 @@
+# Secrets
+.env
+.env.*
+*.env
+!.env.example
+!**/.env.example
+
+# Dependencies
+node_modules/
+
+# Build output
+.next/
+dist/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# Runtime state (datasets, snapshots, ledger)
+.halflife/
+data/
+
+# OS / editor
+.DS_Store
+*.log
+
+# Agent + review tooling artifacts
+.omo/
+.playwright-mcp/
