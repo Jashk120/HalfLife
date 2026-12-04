@@ -1,0 +1,25 @@
+{
+  "name": "@halflife/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./price": "./src/price.ts",
+    "./types": "./src/types.ts",
+    "./hedera": "./src/hedera.ts",
+    "./x402": "./src/x402.ts",
+    "./server": "./src/server/index.ts",
+    "./server/feeds": "./src/server/feeds.ts",
+    "./server/store": "./src/server/store.ts"
+  },
+  "dependencies": {
+    "@hiero-ledger/sdk": "2.85.0",
+    "@x402/core": "^2.28.0",
+    "@x402/fetch": "^2.28.0",
+    "@x402/hedera": "^2.28.0",
+    "viem": "^2.57.7"
+  }
+}
