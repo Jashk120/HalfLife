@@ -17,7 +17,7 @@ next-env.d.ts
 
 # Runtime state (datasets, snapshots, ledger)
 .halflife/
-data/
+/data/
 
 # OS / editor
 .DS_Store
