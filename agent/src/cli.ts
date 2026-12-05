@@ -183,7 +183,7 @@ async function cmdStatus(config: AgentConfig, flags: Flags): Promise<void> {
     last: state.last,
     markets: state.markets.slice(-5),
     openMarkets: [] as Awaited<ReturnType<typeof readMarket>>[],
-    audit: identity ? await verifyAuditTrail(config, identity, 10).catch(() => []) : [],
+    audit: identity ? await verifyAuditTrail(config, identity, 60).catch(() => []) : [],
   };
 
   try {

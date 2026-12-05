@@ -107,7 +107,7 @@ export type AuditCheck = {
   error?: string;
 };
 
-export async function verifyAuditTrail(config: AgentConfig, identity: AgentIdentity, limit = 25): Promise<AuditCheck[]> {
+export async function verifyAuditTrail(config: AgentConfig, identity: AgentIdentity, limit = 60): Promise<AuditCheck[]> {
   const messages = await readTopicMessages(config.network, identity.auditTopicId, limit);
   return messages.map((message) => {
     try {

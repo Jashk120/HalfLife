@@ -3,10 +3,10 @@ import { join } from "node:path";
 
 import { NextResponse } from "next/server";
 
-import type { AgentIdentity, AgentState, CycleRecord } from "@halflife/agent";
+import { readTopicMessages, type AgentIdentity, type AgentState, type CycleRecord } from "@halflife/agent";
 import { readAgentConfig } from "@halflife/agent/config";
 import { balanceHbar, marketCount, readMarket } from "@halflife/agent/chain";
-import { findRepoRoot, loadHalflifeEnv, mirrorNodeUrl } from "@halflife/core";
+import { findRepoRoot, loadHalflifeEnv } from "@halflife/core";
 
 export const dynamic = "force-dynamic";
 
@@ -34,25 +34,17 @@ type AuditMessage = { sequenceNumber: string; consensusTimestamp: string; messag
 
 async function readAudit(network: string, topicId: string, limit: number): Promise<AuditMessage[]> {
   try {
-    const response = await fetch(`${mirrorNodeUrl(network)}/api/v1/topics/${topicId}/messages?limit=${limit}&order=desc`, {
-      headers: { accept: "application/json" },
-      cache: "no-store",
-    });
-    if (!response.ok) return [];
-    const body = (await response.json()) as {
-      messages?: Array<{ sequence_number: number; consensus_timestamp: string; message: string }>;
-    };
-    return (body.messages ?? []).map((entry) => {
-      const text = Buffer.from(entry.message, "base64").toString("utf8");
+    const messages = await readTopicMessages(network, topicId, limit);
+    return messages.map((entry) => {
       let parsed: Record<string, unknown>;
       try {
-        parsed = JSON.parse(text) as Record<string, unknown>;
+        parsed = JSON.parse(entry.message) as Record<string, unknown>;
       } catch {
-        parsed = { raw: text };
+        parsed = { raw: entry.message };
       }
       return {
-        sequenceNumber: String(entry.sequence_number),
-        consensusTimestamp: entry.consensus_timestamp,
+        sequenceNumber: entry.sequenceNumber,
+        consensusTimestamp: entry.consensusTimestamp,
         message: parsed,
       };
     });
@@ -69,7 +61,7 @@ export async function GET() {
   const state = readJson<AgentState | null>(join(dir, "state.json"), null);
   const decisions = readJsonl<CycleRecord>(join(dir, "decisions.jsonl"), 20).reverse();
 
-  const audit = identity ? await readAudit(identity.network, identity.auditTopicId, 12) : [];
+  const audit = identity ? await readAudit(identity.network, identity.auditTopicId, 60) : [];
 
   let markets: Array<Awaited<ReturnType<typeof readMarket>> | null> = [];
   let balance: number | null = null;
