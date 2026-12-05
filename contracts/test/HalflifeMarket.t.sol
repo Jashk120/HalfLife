@@ -12,7 +12,7 @@ contract HalflifeMarketTest is Test {
     address internal carol = address(0xCA201);
 
     function setUp() public {
-        market = new HalflifeMarket();
+        market = new HalflifeMarket(0.001 ether);
         vm.deal(alice, 100 ether);
         vm.deal(bob, 100 ether);
         vm.deal(carol, 100 ether);

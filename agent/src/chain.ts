@@ -8,7 +8,6 @@ import {
 import {
   createPublicClient,
   defineChain,
-  formatEther,
   http,
   type Address,
   type PublicClient,
@@ -133,7 +132,8 @@ export function mirrorResultUrl(config: AgentConfig, transactionId: string): str
 }
 
 export function hbar(value: bigint): number {
-  return Number(formatEther(value));
+  // Hedera's EVM uses tinybars (8 decimals) for msg.value, balances and calls.
+  return Number(value) / 1e8;
 }
 
 export function toTinybar(value: number): number {

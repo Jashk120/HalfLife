@@ -24,10 +24,15 @@ contract HalflifeMarket {
         bool claimed;
     }
 
-    /// @notice Minimum stake accepted for a position, in wei (0.001 HBAR).
-    uint256 public constant MIN_BET = 0.001 ether;
+    /// @notice Minimum stake accepted for a position, in the chain's native unit.
+    /// @dev On Hedera `msg.value` is tinybars (8 decimals), so deploy with 100_000.
+    uint256 public immutable MIN_BET;
 
     uint256 public marketCount;
+
+    constructor(uint256 minBet) {
+        MIN_BET = minBet;
+    }
 
     mapping(uint256 => Market) private _markets;
     mapping(uint256 => mapping(address => Position)) private _positions;
