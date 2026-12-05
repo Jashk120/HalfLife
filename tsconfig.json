@@ -5,5 +5,5 @@
     "isolatedModules": true,
     "types": ["node"]
   },
-  "include": ["scripts/**/*.ts", "lib/src/**/*.ts", "tests/**/*.ts"]
+  "include": ["scripts/**/*.ts", "lib/src/**/*.ts", "agent/src/**/*.ts", "tests/**/*.ts"]
 }

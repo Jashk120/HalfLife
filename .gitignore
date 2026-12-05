@@ -7,6 +7,10 @@
 
 # Dependencies
 node_modules/
+contracts/lib/
+contracts/out/
+contracts/cache/
+contracts/broadcast/
 
 # Build output
 .next/

@@ -5,14 +5,15 @@
   "workspaces": [
     "lib",
     "app",
-    "mcp"
+    "mcp",
+    "agent"
   ],
   "scripts": {
     "dev": "npm run dev -w @halflife/app",
     "build": "npm run build -w @halflife/app",
     "start": "npm run start -w @halflife/app",
     "lint": "npm run lint -w @halflife/app",
-    "typecheck": "tsc -p tsconfig.json --noEmit && npm run typecheck -w @halflife/mcp && tsc -p app/tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p agent/tsconfig.json --noEmit && npm run typecheck -w @halflife/mcp && tsc -p app/tsconfig.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "setup": "tsx scripts/hedera-setup.ts",
@@ -27,7 +28,15 @@
     "mcp:http": "npm run start:http -w @halflife/mcp",
     "mcp:client": "tsx mcp/scripts/client-cli.ts",
     "mcp:smoke": "tsx mcp/scripts/smoke.ts",
-    "doctor": "tsx scripts/doctor.ts"
+    "doctor": "tsx scripts/doctor.ts",
+    "agent": "tsx agent/src/cli.ts",
+    "agent:cycle": "tsx agent/src/cli.ts cycle",
+    "agent:identity": "tsx agent/src/cli.ts identity",
+    "agent:status": "tsx agent/src/cli.ts status",
+    "agent:deploy": "tsx scripts/deploy-agent-contract.ts",
+    "agent:demo": "tsx scripts/agent-demo.ts",
+    "contracts:build": "cd contracts && forge build",
+    "contracts:test": "cd contracts && forge test"
   },
   "dependencies": {
     "@hiero-ledger/sdk": "2.85.0",
