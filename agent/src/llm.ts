@@ -75,19 +75,16 @@ export async function askJson<T>(
   const file = join(dir, `prompt-${Date.now()}-${process.pid}.md`);
   writeFileSync(file, `${input.system}\n\n---\n\n${input.prompt}\n`, "utf8");
 
-  const args = [
-    "run",
-    "--model",
-    cfg.model,
-    "--agent",
-    cfg.agent,
+  const args = ["run", "--model", cfg.model];
+  if (cfg.agent) args.push("--agent", cfg.agent);
+  args.push(
     "--archived",
     "--title",
     input.title ?? "halflife-sentinel",
     "--file",
     file,
     "Read the attached task. Respond with ONLY the requested JSON object, no prose and no markdown fences.",
-  ];
+  );
 
   const result = await run("opencode", args, cfg.timeoutMs);
   const stdout = result.stdout.replace(ANSI, "").trim();
