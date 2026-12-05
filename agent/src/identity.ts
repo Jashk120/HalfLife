@@ -129,7 +129,10 @@ export async function ensureIdentity(config: AgentConfig, evmAddress: string): P
     existing.riskOfficer.uaid === riskOfficer.uaid &&
     JSON.stringify(existing.profile) === profileJson;
 
-  if (sameIdentity) return { identity: existing, created: false, published: false };
+  if (sameIdentity) {
+    client.close();
+    return { identity: existing, created: false, published: false };
+  }
 
   let published = false;
   let sequence: string | null = existing?.profileSequenceNumber ?? null;
@@ -160,6 +163,7 @@ export async function ensureIdentity(config: AgentConfig, evmAddress: string): P
     profileSequenceNumber: sequence,
   };
   saveIdentity(identity);
+  client.close();
   return { identity, created, published };
 }
 

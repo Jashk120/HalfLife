@@ -85,14 +85,18 @@ export async function submitAudit(
   record: CycleRecord,
 ): Promise<AuditRef> {
   const client = hederaClient(config.network, config.accountId, config.privateKey);
-  const message = fitHcsMessage((limits) => buildAuditMessage({ identity, record }, limits));
-  const submission = await submitTopicMessage(client, identity.auditTopicId, message);
-  return {
-    topicId: submission.topicId,
-    sequenceNumber: submission.sequenceNumber,
-    transactionId: submission.transactionId,
-    hashscanUrl: topicMessageUrl(config.network, submission.topicId, submission.sequenceNumber),
-  };
+  try {
+    const message = fitHcsMessage((limits) => buildAuditMessage({ identity, record }, limits));
+    const submission = await submitTopicMessage(client, identity.auditTopicId, message);
+    return {
+      topicId: submission.topicId,
+      sequenceNumber: submission.sequenceNumber,
+      transactionId: submission.transactionId,
+      hashscanUrl: topicMessageUrl(config.network, submission.topicId, submission.sequenceNumber),
+    };
+  } finally {
+    client.close();
+  }
 }
 
 export type AuditCheck = {

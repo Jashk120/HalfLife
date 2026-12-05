@@ -240,21 +240,25 @@ async function executeContract(
       )
     : hederaClient(config.network, config.accountId, config.privateKey);
 
-  const transaction = new ContractExecuteTransaction()
-    .setContractId(contractId(config))
-    .setGas(opts.gas)
-    .setFunction(functionName, params);
-  if (opts.payableHbar !== undefined) {
-    transaction.setPayableAmount(Hbar.fromTinybars(toTinybar(opts.payableHbar)));
-  }
+  try {
+    const transaction = new ContractExecuteTransaction()
+      .setContractId(contractId(config))
+      .setGas(opts.gas)
+      .setFunction(functionName, params);
+    if (opts.payableHbar !== undefined) {
+      transaction.setPayableAmount(Hbar.fromTinybars(toTinybar(opts.payableHbar)));
+    }
 
-  const response = await transaction.execute(client);
-  const receipt = await response.getReceipt(client);
-  const transactionId = response.transactionId.toString();
-  const status = receipt.status.toString();
-  if (status !== "SUCCESS") throw new Error(`${functionName} failed with status ${status} (${transactionId})`);
-  const details = await mirrorTransaction(config, transactionId);
-  return { transactionId, status, details };
+    const response = await transaction.execute(client);
+    const receipt = await response.getReceipt(client);
+    const transactionId = response.transactionId.toString();
+    const status = receipt.status.toString();
+    if (status !== "SUCCESS") throw new Error(`${functionName} failed with status ${status} (${transactionId})`);
+    const details = await mirrorTransaction(config, transactionId);
+    return { transactionId, status, details };
+  } finally {
+    client.close();
+  }
 }
 
 export async function createMarket(config: AgentConfig, question: string, closeAt: number): Promise<MarketView> {
