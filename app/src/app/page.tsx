@@ -575,6 +575,9 @@ export default function Dashboard() {
             HALFLIFE<span className="text-[#34d399]">_</span>
           </h1>
           <span className="text-[#728a81]">data priced by staleness — fresher costs more</span>
+          <a href="/sentinel" className="border border-[#1e5a42] px-2 py-0.5 text-[#34d399] transition-colors hover:bg-[#0b241b]">
+            sentinel agent →
+          </a>
           <span className="ml-auto text-[#8fa69c]">
             {market ? (
               <>
