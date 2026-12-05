@@ -80,13 +80,44 @@ export async function readTopicMessages(
   });
   if (!response.ok) throw new Error(`mirror node topic read failed: HTTP ${response.status}`);
   const body = (await response.json()) as {
-    messages?: Array<{ sequence_number: number; consensus_timestamp: string; message: string }>;
+    messages?: Array<{
+      sequence_number: number;
+      consensus_timestamp: string;
+      message: string;
+      chunk_info?: {
+        initial_transaction_id?: Record<string, unknown>;
+        number?: number;
+        total?: number;
+      };
+    }>;
   };
-  return (body.messages ?? []).map((entry) => ({
-    sequenceNumber: String(entry.sequence_number),
-    consensusTimestamp: entry.consensus_timestamp,
-    message: Buffer.from(entry.message, "base64").toString("utf8"),
-  }));
+
+  // HCS splits messages larger than the per-message limit into chunks. The
+  // mirror node returns each chunk as its own entry; regroup and concatenate.
+  const groups = new Map<string, Array<{ sequence: number; timestamp: string; text: string; number: number }>>();
+  for (const entry of body.messages ?? []) {
+    const initial = entry.chunk_info?.initial_transaction_id;
+    const key = initial ? `chunk:${JSON.stringify(initial)}` : `single:${entry.sequence_number}`;
+    const chunks = groups.get(key) ?? [];
+    chunks.push({
+      sequence: entry.sequence_number,
+      timestamp: entry.consensus_timestamp,
+      text: Buffer.from(entry.message, "base64").toString("utf8"),
+      number: entry.chunk_info?.number ?? 1,
+    });
+    groups.set(key, chunks);
+  }
+
+  return [...groups.values()]
+    .map((chunks) => {
+      chunks.sort((a, b) => a.number - b.number || a.sequence - b.sequence);
+      return {
+        sequenceNumber: String(chunks[0].sequence),
+        consensusTimestamp: chunks[chunks.length - 1].timestamp,
+        message: chunks.map((chunk) => chunk.text).join(""),
+      };
+    })
+    .sort((a, b) => Number(b.sequenceNumber) - Number(a.sequenceNumber));
 }
 
 export function topicUrl(network: string, topicId: string): string {

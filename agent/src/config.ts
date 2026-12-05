@@ -119,7 +119,7 @@ export function readAgentConfig(): AgentConfig {
     llm: {
       enabled: readBool("AGENT_LLM_ENABLED", true),
       model: process.env.AGENT_LLM_MODEL?.trim() || process.env.OPENCODE_MODEL?.trim() || "opencode-go/deepseek-v4.1-flash",
-      agent: process.env.AGENT_LLM_AGENT?.trim() || process.env.OPENCODE_AGENT?.trim() || "",
+      agent: process.env.AGENT_LLM_AGENT?.trim() || "",
       timeoutMs: readNumber("AGENT_LLM_TIMEOUT_MS", 180_000),
     },
     halflife,

@@ -3,6 +3,7 @@ export * from "./config.ts";
 export * from "./hcs14.ts";
 export * from "./base58.ts";
 export * from "./identity.ts";
+export * from "./hedera.ts";
 export * from "./perception.ts";
 export * from "./strategy.ts";
 export * from "./risk.ts";
