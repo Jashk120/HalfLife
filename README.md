@@ -2,19 +2,40 @@
 
 Halflife is a pay-per-snapshot data market where **price decays with age**. Fresh data costs
 more, stale data costs less, and the price is computed by a public curve — not negotiated.
-Payments use **x402** (HTTP 402) and settle on **Hedera**; there are no custom smart contracts
-in this branch.
+Payments use **x402** (HTTP 402) and settle on **Hedera**. The data market itself has no custom
+contracts; the Sentinel demo adds one small prediction-market contract for the agent to trade.
 
 > The old `main-old` branch implemented the same mechanism with Solidity contracts on Arc.
 > This branch keeps the economics and the product, replaces the contract layer with x402's
 > `exact` scheme on Hedera, and turns delivery into a real paywall: the payload is served in
 > the same HTTP request that settles payment.
 
+## Halflife Sentinel — an agent that decides
+
+**Sentinel** is an autonomous prediction-market agent built on this market. It pays for fresh
+ETH / Polymarket / HBAR snapshots over x402, asks an LLM analyst for a probability, passes the
+proposal through deterministic guardrails and a second risk-officer agent, stakes HBAR on an
+on-chain market, and writes the full decision trail to HCS. It carries two HCS-14 identities
+and an HCS-11 profile; ERC-8004 compatibility is documented, not faked.
+
+```bash
+npm run agent:deploy      # once: deploy HalflifeMarket
+npm run agent:identity    # once: create HCS topics + publish the profile
+npm run agent:cycle       # decide, pay for data, trade, audit
+npm run dev               # dashboard at http://localhost:3000/sentinel
+```
+
+Read [docs/sentinel.md](docs/sentinel.md) for the architecture, [docs/identity.md](docs/identity.md)
+for the HCS-14 / ERC-8004 assessment, and [docs/demo.md](docs/demo.md) for the five-minute demo.
+
 ## Documentation
 
 | Read this | When you want to... |
 |---|---|
 | [Halflife.md](Halflife.md) | understand what Halflife is, in plain language |
+| [docs/sentinel.md](docs/sentinel.md) | understand the autonomous agent and its decision loop |
+| [docs/identity.md](docs/identity.md) | see the HCS-14 implementation and ERC-8004 path |
+| [docs/demo.md](docs/demo.md) | record or run the five-minute demo |
 | [docs/system-architecture.md](docs/system-architecture.md) | see the components, data model, and x402 flow |
 | [docs/api.md](docs/api.md) | call the HTTP API or connect an MCP client |
 | [docs/operations.md](docs/operations.md) | install, configure, run, and troubleshoot |
@@ -203,7 +224,9 @@ This closes the old "paywall may not hold" caveat.
 Halflife/
   app/                      Next.js dashboard + API
     src/app/page.tsx        live decay chart, snapshots, buy receipt, agent, seller panel
+    src/app/sentinel/       autonomous agent dashboard (decision, guardrails, HCS feed)
     src/app/api/
+      agent/state/          read-only snapshot of agent state + HCS audit
       market/               datasets + snapshots + live prices + accounts
       quote/[snapshotId]/   free quote (freezes ?at=)
       data/[snapshotId]/    x402-protected payload delivery
@@ -218,8 +241,19 @@ Halflife/
     src/x402.ts             x402 v2 Hedera client, challenge/receipt decoding
     src/server/store.ts     atomic order book + ledger + quotes + ingestion
     src/server/feeds.ts     canonical payload builders for live sources
+  agent/                    @halflife/agent — Sentinel
+    src/hcs14.ts            canonical AID + UAID derivation and verification
+    src/identity.ts         HCS-14 identities, HCS-11 profile, topics
+    src/perception.ts       x402 purchases + signal extraction
+    src/strategy.ts         analyst prompt, JSON parsing, deterministic fallback
+    src/risk.ts             hard guardrails + risk-officer review
+    src/chain.ts            reads via viem, writes via the Hedera SDK (tinybars)
+    src/audit.ts            HCS decision-audit schema and verification
+    src/cycle.ts            the full loop; src/cli.ts is the operator surface
+  contracts/                HalflifeMarket.sol + Foundry tests
   mcp/                      MCP server (tools over the app API)
-  scripts/                  setup, seed, ingest, seller, verify, buy, smoke, facilitator
+  scripts/                  setup, seed, ingest, seller, verify, buy, smoke, facilitator,
+                            deploy-agent-contract, agent-demo
   plan.md                   build plan and roadmap
   .halflife/                runtime store (datasets, snapshots, ledger) — gitignored
 ```
@@ -306,6 +340,21 @@ happened" is distinguishable from "we failed to publish".
 
 ---
 
+### 6.7 Sentinel agent
+
+```bash
+npm run agent:deploy          # deploy HalflifeMarket (testnet)
+npm run agent:identity        # create the identity + audit topics
+npm run agent:cycle           # one full decision cycle
+npm run agent:cycle -- --no-llm
+npm run agent:status
+npm run agent -- verify
+```
+
+The agent defaults to the buyer account. It pays for snapshots with that key over x402, so it
+needs a small HBAR balance and a HLFUSD association (the `npm run doctor` check covers both).
+See [docs/operations.md](docs/operations.md) for the full agent configuration table.
+
 ## 7. Configuration
 
 | Variable | Purpose |
@@ -343,6 +392,7 @@ happened" is distinguishable from "we failed to publish".
 | `GET` | `/api/seller` | seller datasets + latest snapshots |
 | `POST` | `/api/seller/register` | add a dataset (name, symbol, feedUrl, curve, maxAge) |
 | `POST` | `/api/seller/post` | fetch and post one snapshot |
+| `GET` | `/api/agent/state` | read-only agent state: identity, decisions, guardrails, HCS audit, markets |
 | `GET` | `/api/health` | facilitator, fee payer, balances, association, counts |
 
 `/api/data/:id` is a real x402 resource: a plain `curl` gets `402 Payment Required` plus a
@@ -425,6 +475,7 @@ base64 `PAYMENT-REQUIRED` header. Any x402 v2 client that supports `hedera:testn
 | **4 — Mainnet** | Blocky402/Ax402 or self-hosted facilitator, real USDC, operational hardening | **PLANNED** |
 | **5 — Discovery** | HCS topic mirroring the registry; account-ID storefronts | **PLANNED** |
 | **6 — Vintage market** | collections of aged snapshots with depth-based pricing | **PLANNED** |
+| **7 — Sentinel agent** | x402 perception, LLM analyst + risk officer, hard guardrails, HBAR market, HCS-14 identity + audit | **DONE** |
 
 ### Milestones
 
@@ -434,6 +485,10 @@ base64 `PAYMENT-REQUIRED` header. Any x402 v2 client that supports `hedera:testn
   buyer).
 - **M3:** an agent buys through MCP without a human. **Met** (MCP `buy` tool).
 - **M4:** a false freshness claim is provably punished. **Not yet.**
+- **M5:** an autonomous agent pays for its own data and executes a DeFi action on Hedera. **Met**
+  (Sentinel: x402 snapshots → HBAR stake → HCS audit).
+- **M6:** the agent has a verifiable on-chain identity and an auditable decision trail. **Met**
+  (HCS-14 AIDs + HCS-11 profile + `halflife.sentinel.audit/v1` messages).
 
 ---
 

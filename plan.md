@@ -297,6 +297,7 @@ Halflife/
 | **5 — Mainnet** | mainnet facilitator, real USDC, ops hardening | **PLANNED** |
 | **6 — Discovery** | HCS topic mirroring the registry; account-ID storefronts | **PLANNED** |
 | **7 — Vintage market** | collections of aged snapshots with depth pricing | **PLANNED** |
+| **8 — Sentinel agent** | x402 perception, analyst + risk officer, hard guardrails, HBAR prediction market, HCS-14 identity, HCS audit | **DONE** |
 
 ### Milestones / success criteria
 
@@ -306,6 +307,30 @@ Halflife/
   buyer).
 - **M3:** an agent buys through the MCP server without a human. **Met** (MCP `buy`).
 - **M4:** a false freshness claim is provably punished by the challenge mechanism. **Not yet.**
+- **M5:** an autonomous agent pays for its own data and executes a DeFi action on Hedera.
+  **Met** — Sentinel buys ETH/Polymarket snapshots over x402, stakes HBAR in `HalflifeMarket`,
+  and writes the decision to HCS.
+- **M6:** the agent has a verifiable identity and an auditable decision trail. **Met** — two
+  HCS-14 AIDs, an HCS-11 profile, and `halflife.sentinel.audit/v1` messages on the audit topic.
+
+### Phase 8 detail — Sentinel
+
+The agent is intentionally split into deterministic and model-driven layers:
+
+1. **Perception** buys the exact snapshots it needs through the real x402 paywall and records
+   the facilitator transaction id, price, age and payload hash.
+2. **Analyst** (LLM, with a deterministic fallback) estimates P(YES) and proposes a trade.
+3. **Hard guardrails** reject stale data, thin edges, low confidence, oversized stakes, budget
+   overruns, missing feeds and the kill switch.
+4. **Risk officer** (a second agent with its own HCS-14 identity) can approve, veto or reduce;
+   it cannot increase the stake or override a hard check.
+5. **Execution** uses the Hedera SDK against `HalflifeMarket` (tinybar units).
+6. **Audit** writes the decision, provenance, guardrail results, risk verdict and settlement to
+   HCS, and keeps the full record locally.
+
+The honest boundary: the prediction market is a demo venue resolved by its creator, not a
+trustless oracle; the two agents are roles in one process; freshness is poster-attested in
+Halflife v1. See `docs/sentinel.md`.
 
 ---
 

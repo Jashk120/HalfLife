@@ -11,6 +11,9 @@ the product overview in [Halflife.md](../Halflife.md).
 | [operations.md](operations.md) | install, configure, run, verify, and troubleshoot the demo |
 | [trust-and-security.md](trust-and-security.md) | understand what is enforced, what is trusted, and what is not |
 | [seller-guide.md](seller-guide.md) | register a dataset and publish snapshots |
+| [sentinel.md](sentinel.md) | understand the autonomous Sentinel agent and its decision loop |
+| [identity.md](identity.md) | see the HCS-14 implementation and the ERC-8004 compatibility path |
+| [demo.md](demo.md) | record or run the five-minute Sentinel demo |
 | [../plan.md](../plan.md) | see build status, milestones, and the roadmap |
 
 ## Reading order
@@ -22,6 +25,7 @@ For a first pass:
 3. [operations.md](operations.md) — how to run it locally.
 4. [api.md](api.md) — how to integrate.
 5. [trust-and-security.md](trust-and-security.md) — what not to claim.
+6. [sentinel.md](sentinel.md) — how the agent decides, pays, trades, and audits.
 
 For a seller:
 
