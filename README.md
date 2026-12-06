@@ -329,6 +329,9 @@ npm run mcp:client -- list_datasets
 Tools: `health`, `list_datasets`, `get_dataset`, `get_curve`, `quote`, `list_snapshots`,
 `get_payment_challenge`, `buy`, `verify_purchase`, `get_books`.
 
+The repo also registers this server as a project-local OpenCode MCP server in `opencode.json`,
+so the agent sees the same tools (including `buy`) under the `halflife` namespace.
+
 ### 6.6 Seller loop
 
 ```bash

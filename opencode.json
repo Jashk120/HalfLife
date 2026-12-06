@@ -1,0 +1,17 @@
+{
+  "mcp": {
+    "servers": {
+      "halflife": {
+        "type": "local",
+        "command": [
+          "npx",
+          "tsx",
+          "mcp/src/server.ts"
+        ],
+        "environment": {
+          "HALFLIFE_BASE_URL": "http://localhost:3000"
+        }
+      }
+    }
+  }
+}

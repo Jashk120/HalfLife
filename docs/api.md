@@ -474,6 +474,34 @@ npm run mcp:smoke
 MCP_SMOKE_BUY=1 npm run mcp:smoke
 ```
 
+### Register with OpenCode
+
+The repository ships a project-local `opencode.json` that registers the server as a local
+stdio MCP server, so the agent sees the tools as the `halflife` namespace:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "halflife": {
+        "type": "local",
+        "command": ["npx", "tsx", "mcp/src/server.ts"],
+        "environment": { "HALFLIFE_BASE_URL": "http://localhost:3000" }
+      }
+    }
+  }
+}
+```
+
+`opencode mcp list` should report `halflife connected`. A verified call to `buy` purchased
+HBAR/USD snapshot `#31` for **0.9380 HLFUSD** (payer `0.0.11165779`) and wrote ledger entry
+`#35` with Hedera transaction `0.0.9185802@1796451647.091662027`; `verify_purchase` found the
+receipt and the delivered payload hash matched.
+
+The app's `/api/buy` route enforces the demo hourly budget. If earlier agent cycles have
+exhausted it, start the app with a larger budget for the MCP test, for example
+`HALFLIFE_HOURLY_BUDGET_USD=200 npm run dev`; `.env.local` can keep the conservative default.
+
 The HTTP server exposes:
 
 - `GET /health`
