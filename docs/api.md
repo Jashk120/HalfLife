@@ -56,7 +56,7 @@ but are not authoritative for payment.
 | `GET` | `/api/seller` | none | seller datasets and latest snapshots |
 | `POST` | `/api/seller/register` | optional bearer | register a dataset |
 | `POST` | `/api/seller/post` | optional bearer | fetch and post one snapshot |
-| `POST` | `/api/agent` | opencode server | LLM chooses and buys a snapshot |
+| `POST` | `/api/agent` | OpenCode Go | LLM chooses and buys a snapshot |
 | `GET` | `/api/health` | none | facilitator, fee payer, balances, association, counts |
 
 ## 3. Market
@@ -411,13 +411,19 @@ content-type: application/json
 { "question": "Buy the freshest data at a fair price." }
 ```
 
-The route requires an opencode server at `OPENCODE_SERVER_URL` (default
-`http://127.0.0.1:4096`). It builds a market summary, asks the model for a JSON plan, validates
+The route calls the OpenCode Go OpenAI-compatible API directly at
+`OPENCODE_GO_BASE_URL` (default `https://opencode.ai/inference/go/openai/v1`) using
+`OPENCODE_API_KEY` and `OPENCODE_MODEL`. It sends a stable `x-opencode-session` header and a
+`halflife-sentinel/1.0` user agent. No local OpenCode server or CLI is required, so the route
+runs on Vercel. It builds a market summary, asks the model for a JSON plan, validates
 `maxPrice`, and executes a purchase through the same server-side buyer.
 
+An optional `sessionId` in the request body is forwarded as `x-opencode-session`; otherwise
+the route generates one per request.
+
 A successful execution returns `{ ok: true, executed: true, plan, receipt }`. If the model
-chooses `wait` or `refuse`, it returns `executed: false` with the plan. If the model is
-unreachable, it returns `503`; if the plan is unusable, `422 BAD_PLAN`.
+chooses `wait` or `refuse`, it returns `executed: false` with the plan. A missing key returns
+`503`; provider failures return `502`; an unusable plan returns `422 BAD_PLAN`.
 
 ## 10. Health
 

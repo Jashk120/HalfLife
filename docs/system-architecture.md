@@ -90,7 +90,7 @@ Publisher / seller loop
 | Server errors | `lib/src/server/errors.ts` | `HalflifeError` with HTTP status, code, and optional details. |
 | x402 resource server | `app/src/lib/x402-server.ts` | Dynamic price/payTo, `withX402`, ledger hook, buyer bundle. |
 | Purchase orchestration | `app/src/lib/buy.ts` | Quote, guard, pay, receipt, ledger confirmation, 4-step result. |
-| Agent client | `app/src/lib/opencode.ts` | Thin client for an OpenAI-compatible/opencode server. |
+| Agent client | `app/src/lib/llm.ts` | Direct OpenCode Go OpenAI-compatible client; no local server. |
 | Dashboard | `app/src/app/page.tsx` | Live decay chart, snapshots, receipt, books, seller and agent panels. |
 | MCP server | `mcp/src/server.ts` | 10 tools over stdio and Streamable HTTP. |
 | Scripts | `scripts/*.ts` | Setup, seed, ingest, seller, verify, buy, smoke, doctor, facilitator. |
