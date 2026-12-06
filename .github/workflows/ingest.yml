@@ -1,0 +1,23 @@
+name: Halflife ingest
+
+on:
+  schedule:
+    # GitHub's minimum is 5 minutes. The route ingests datasets 1-4.
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Trigger seller ingest
+        env:
+          HALFLIFE_CRON_URL: ${{ secrets.HALFLIFE_CRON_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          test -n "$HALFLIFE_CRON_URL"
+          curl -fsS --retry 3 --retry-delay 5 -X POST "$HALFLIFE_CRON_URL" \
+            -H "authorization: Bearer $CRON_SECRET" \
+            -H "content-type: application/json" \
+            -d '{}'

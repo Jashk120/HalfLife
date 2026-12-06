@@ -92,7 +92,7 @@ const arbGasAbi = [
 ] as const;
 
 export function arbClient(): PublicClient {
-  return createPublicClient({ transport: http(ARB_RPC_URL) }) as PublicClient;
+  return createPublicClient({ transport: http(ARB_RPC_URL, { timeout: 15_000, retryCount: 1 }) }) as PublicClient;
 }
 
 // --- dataset 1: Chainlink ETH/USD --------------------------------------------
@@ -262,7 +262,7 @@ function asStringArray(value: unknown, field: string): string[] {
 export async function fetchPolymarket(
   feed: string,
 ): Promise<{ payload: PolymarketPayload; observedAt: number; metaBlock: bigint; display: string }> {
-  const response = await fetch(POLYMARKET_TOP_MARKET_URL, { cache: "no-store" });
+  const response = await fetch(POLYMARKET_TOP_MARKET_URL, { cache: "no-store", signal: AbortSignal.timeout(15_000) });
   if (!response.ok) throw new Error(`polymarket Gamma API HTTP ${response.status}`);
   const markets = (await response.json()) as unknown;
   if (!Array.isArray(markets) || markets.length === 0) throw new Error("polymarket Gamma API returned no markets");
@@ -312,6 +312,7 @@ export async function fetchHbarUsd(
 ): Promise<{ payload: CoingeckoPayload; observedAt: number; metaBlock: bigint; display: string }> {
   const response = await fetch(COINGECKO_HBAR_URL, {
     cache: "no-store",
+    signal: AbortSignal.timeout(15_000),
     headers: { accept: "application/json", "user-agent": "halflife-demo" },
   });
   if (!response.ok) throw new Error(`coingecko HTTP ${response.status}`);
@@ -353,6 +354,7 @@ export async function fetchYahooQuote(
 ): Promise<{ payload: YahooPayload; observedAt: number; metaBlock: bigint; display: string }> {
   const response = await fetch(feedUrl, {
     cache: "no-store",
+    signal: AbortSignal.timeout(15_000),
     headers: { "user-agent": "Mozilla/5.0", accept: "application/json" },
   });
   if (!response.ok) throw new Error(`feed HTTP ${response.status}`);
@@ -399,7 +401,7 @@ export async function fetchHttpJson(
   feedUrl: string,
   feed: string,
 ): Promise<{ payload: HttpPayload; observedAt: number; metaBlock: bigint; display: string }> {
-  const response = await fetch(feedUrl, { cache: "no-store", headers: { accept: "application/json" } });
+  const response = await fetch(feedUrl, { cache: "no-store", signal: AbortSignal.timeout(15_000), headers: { accept: "application/json" } });
   if (!response.ok) throw new Error(`feed HTTP ${response.status}`);
   const body = (await response.json()) as unknown;
   const payload: HttpPayload = {
