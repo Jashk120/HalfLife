@@ -215,9 +215,9 @@ async function main(): Promise<void> {
     HALFLIFE_MAX_BUY_USD: env.HALFLIFE_MAX_BUY_USD ?? "5",
     HALFLIFE_HOURLY_BUDGET_USD: env.HALFLIFE_HOURLY_BUDGET_USD ?? "50",
     HALFLIFE_HBAR_USD: env.HALFLIFE_HBAR_USD ?? "0.20",
-    OPENCODE_SERVER_URL: env.OPENCODE_SERVER_URL ?? "http://127.0.0.1:4096",
+    OPENCODE_API_KEY: env.OPENCODE_API_KEY ?? "",
+    OPENCODE_GO_BASE_URL: env.OPENCODE_GO_BASE_URL ?? "https://opencode.ai/inference/go/openai/v1",
     OPENCODE_MODEL: env.OPENCODE_MODEL ?? "opencode-go/deepseek-v4.1-flash",
-    OPENCODE_AGENT: env.OPENCODE_AGENT ?? "general",
   };
   writeEnv(ENV_PATH, next);
 

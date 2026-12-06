@@ -942,8 +942,10 @@ export default function Dashboard() {
             {agentErr && (
               <p role="alert" className="mt-2 border border-[#5c2626] bg-[#241012] px-2 py-1.5 font-mono text-[11px] text-[#f87171]">
                 agent error: {agentErr}
-                {agentErr.includes("opencode") && (
-                  <span className="mt-1 block text-[#8fa69c]">start it with: opencode serve --port 4096</span>
+                {(agentErr.includes("OPENCODE") || agentErr.includes("opencode-go")) && (
+                  <span className="mt-1 block text-[#8fa69c]">
+                    check OPENCODE_API_KEY and OPENCODE_MODEL in the server environment
+                  </span>
                 )}
               </p>
             )}
