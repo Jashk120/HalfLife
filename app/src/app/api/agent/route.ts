@@ -6,9 +6,10 @@ import { HalflifeError } from "@halflife/core/server";
 
 import { purchaseSnapshot } from "@/lib/buy";
 import { jsonError } from "@/lib/http";
-import { OpencodeClient, extractJson } from "@/lib/opencode";
+import { askJson, extractJson, LlmError } from "@/lib/llm";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 type Plan = {
   action: "buy" | "wait" | "refuse";
@@ -40,19 +41,13 @@ export async function POST(request: Request) {
   try {
     const config = readConfig();
     let question = "Buy me the freshest data at a fair price.";
+    let sessionId: string | undefined;
     try {
-      const body = (await request.json()) as { question?: string };
+      const body = (await request.json()) as { question?: string; sessionId?: string };
       if (body.question) question = body.question;
+      if (body.sessionId?.trim()) sessionId = body.sessionId.trim();
     } catch {
       // default question is fine
-    }
-
-    const client = new OpencodeClient();
-    if (!(await client.health())) {
-      return NextResponse.json(
-        { ok: false, error: "opencode server not reachable. Start it with: opencode serve --port 4096" },
-        { status: 503 },
-      );
     }
 
     const state = await marketState(config);
@@ -80,12 +75,12 @@ export async function POST(request: Request) {
 
     let raw: string;
     try {
-      const answer = await client.ask(prompt, {
-        system: SYSTEM,
-        agent: process.env.OPENCODE_AGENT ?? "general",
-      });
+      const answer = await askJson({ system: SYSTEM, prompt, sessionId });
       raw = answer.text;
     } catch (error) {
+      if (error instanceof LlmError) {
+        return NextResponse.json({ ok: false, error: error.message }, { status: error.status });
+      }
       return NextResponse.json(
         { ok: false, error: error instanceof Error ? error.message : "LLM call failed" },
         { status: 502 },
