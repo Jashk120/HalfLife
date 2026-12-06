@@ -425,6 +425,16 @@ A successful execution returns `{ ok: true, executed: true, plan, receipt }`. If
 chooses `wait` or `refuse`, it returns `executed: false` with the plan. A missing key returns
 `503`; provider failures return `502`; an unusable plan returns `422 BAD_PLAN`.
 
+### Cron ingest
+
+```http
+GET|POST /api/cron/ingest
+authorization: Bearer <CRON_SECRET>
+```
+
+Ingests datasets 1–4 and returns per-dataset results. If `CRON_SECRET` is set, the caller must
+send it as a bearer token. Used by `.github/workflows/ingest.yml` or Vercel Cron.
+
 ## 10. Health
 
 ```http

@@ -377,7 +377,9 @@ See [docs/operations.md](docs/operations.md) for the full agent configuration ta
 | `HALFLIFE_MAX_BUY_USD` / `HALFLIFE_HOURLY_BUDGET_USD` | spend guard |
 | `HALFLIFE_HBAR_USD` | USD→HBAR conversion when asset is `0.0.0` |
 | `HALFLIFE_SELLER_ADMIN_TOKEN` | optional bearer token for register/post routes |
-| `HALFLIFE_DATA_DIR` | runtime store directory (default `.halflife`) |
+| `HALFLIFE_DATA_DIR` | local runtime store directory (default `.halflife`) |
+| `MONGODB_URI` / `MONGODB_DB` | MongoDB Atlas store (enables multi-instance/Vercel) |
+| `CRON_SECRET` | bearer token for `/api/cron/ingest` |
 | `HEDERA_FACILITATOR_ACCOUNT_ID` / `_PRIVATE_KEY` | self-hosted facilitator fee payer |
 
 ---
@@ -421,8 +423,9 @@ base64 `PAYMENT-REQUIRED` header. Any x402 v2 client that supports `hedera:testn
 - **Parameter validation.** Curve bounds mirror the old Solidity registry (`halfLife > 0`,
   `floor <= p0`, `p0 <= 2^128`, `maxMult <= 2^64`, `k <= 1e24`, linear `aMax > 0`), so the
   integer price path cannot be bricked by overflow.
-- **Atomic local store.** The demo uses a single-process JSON store with an in-process mutex
-  and atomic rename. For multi-instance deployments, replace it with a transactional store.
+- **Pluggable store.** Without `MONGODB_URI` the demo uses a single-process JSON store with
+  an in-process mutex and atomic rename. With `MONGODB_URI` the market uses MongoDB Atlas:
+  one document plus a payloads collection, committed with optimistic `rev` concurrency.
 
 ---
 
