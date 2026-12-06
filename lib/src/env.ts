@@ -56,6 +56,10 @@ export type HalflifeConfig = {
   quoteFutureSkewSeconds: number;
   demandEnabled: boolean;
   dataDir: string;
+  /** MongoDB Atlas URI. When set, the market store uses Mongo instead of the local JSON file. */
+  mongoUri?: string | null;
+  /** MongoDB database name (default `halflife`). */
+  mongoDb?: string;
   allowedDatasets: Set<string>;
   maxBuyAtomic: bigint;
   hourlyBudgetAtomic: bigint;
@@ -132,6 +136,8 @@ export function readConfig(): HalflifeConfig {
     quoteFutureSkewSeconds: optionalNumber("HALFLIFE_QUOTE_FUTURE_SKEW_SECONDS", 5),
     demandEnabled: (process.env.HALFLIFE_DEMAND_ENABLED ?? "false").toLowerCase() === "true",
     dataDir: process.env.HALFLIFE_DATA_DIR?.trim() || join(findRepoRoot(), ".halflife"),
+    mongoUri: process.env.MONGODB_URI?.trim() || null,
+    mongoDb: process.env.MONGODB_DB?.trim() || "halflife",
     allowedDatasets: new Set(allowed),
     maxBuyAtomic: toAtomicUsd(optionalNumber("HALFLIFE_MAX_BUY_USD", 5), asset),
     hourlyBudgetAtomic: toAtomicUsd(optionalNumber("HALFLIFE_HOURLY_BUDGET_USD", 50), asset),

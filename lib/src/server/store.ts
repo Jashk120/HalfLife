@@ -32,6 +32,7 @@ import type {
   StoreData,
 } from "../types.ts";
 import { HalflifeError, errorMessage } from "./errors.ts";
+import { mongoCollection } from "./mongo.ts";
 import {
   arbClient,
   buildArbGasPayload,
@@ -189,7 +190,7 @@ function snapshotPath(config: HalflifeConfig, id: string): string {
   return join(dataDir(config), "snapshots", `${id}.json`);
 }
 
-function readStore(config: HalflifeConfig): StoreData {
+function readFileStore(config: HalflifeConfig): StoreData {
   const path = storePath(config);
   if (!existsSync(path)) return emptyStore();
   try {
@@ -200,18 +201,61 @@ function readStore(config: HalflifeConfig): StoreData {
   }
 }
 
-function writeStore(config: HalflifeConfig, store: StoreData): void {
+function writeFileStore(config: HalflifeConfig, store: StoreData): void {
   const path = storePath(config);
   const temporary = `${path}.${process.pid}.${Date.now()}.tmp`;
   writeFileSync(temporary, `${JSON.stringify(toJsonStore(store), null, 2)}\n`, "utf8");
   renameSync(temporary, path);
 }
 
-function mutate<T>(config: HalflifeConfig, fn: (store: StoreData) => T): Promise<T> {
-  return withLock(() => {
-    const store = readStore(config);
-    const result = fn(store);
-    writeStore(config, store);
+type MongoStoreDoc = JsonStore & { _id: string; rev: number };
+type MongoPayloadDoc = { _id: string; canonical: string; createdAt: number };
+
+const STORE_ID = "main";
+
+function mongoDbName(config: HalflifeConfig): string {
+  return config.mongoDb ?? "halflife";
+}
+
+async function readStore(config: HalflifeConfig): Promise<StoreData> {
+  if (!config.mongoUri) return readFileStore(config);
+  const collection = await mongoCollection<MongoStoreDoc>(config.mongoUri, mongoDbName(config), "store");
+  const doc = await collection.findOne({ _id: STORE_ID });
+  return doc ? fromJsonStore(doc) : emptyStore();
+}
+
+function isDuplicateKey(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && (error as { code?: unknown }).code === 11000;
+}
+
+async function mutateMongo<T>(config: HalflifeConfig, fn: (store: StoreData) => T | Promise<T>): Promise<T> {
+  const collection = await mongoCollection<MongoStoreDoc>(config.mongoUri!, mongoDbName(config), "store");
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const doc = await collection.findOne({ _id: STORE_ID });
+    const store = doc ? fromJsonStore(doc) : emptyStore();
+    const result = await fn(store);
+    const next: MongoStoreDoc = { ...toJsonStore(store), _id: STORE_ID, rev: (doc?.rev ?? 0) + 1 };
+    if (!doc) {
+      try {
+        await collection.insertOne(next);
+        return result;
+      } catch (error) {
+        if (isDuplicateKey(error)) continue;
+        throw error;
+      }
+    }
+    const update = await collection.replaceOne({ _id: STORE_ID, rev: doc.rev }, next);
+    if (update.matchedCount === 1) return result;
+  }
+  throw new HalflifeError(503, "STORE_BUSY", "could not commit the store update after 5 attempts");
+}
+
+function mutate<T>(config: HalflifeConfig, fn: (store: StoreData) => T | Promise<T>): Promise<T> {
+  return withLock(async () => {
+    if (config.mongoUri) return mutateMongo(config, fn);
+    const store = readFileStore(config);
+    const result = await fn(store);
+    writeFileStore(config, store);
     return result;
   });
 }
@@ -293,13 +337,11 @@ export function seedDatasets(config: HalflifeConfig): DatasetRecord[] {
 
 /** Seed the four demo feeds once. Idempotent. */
 export async function ensureSeeded(config = readConfig()): Promise<DatasetRecord[]> {
-  return withLock(() => {
-    const store = readStore(config);
+  return mutate(config, (store) => {
     if (store.datasets.length > 0) return store.datasets;
     const datasets = seedDatasets(config);
     store.datasets = datasets;
     store.counters.dataset = datasets.length;
-    writeStore(config, store);
     return datasets;
   });
 }
@@ -309,12 +351,12 @@ export async function ensureSeeded(config = readConfig()): Promise<DatasetRecord
 // ---------------------------------------------------------------------------
 
 export function listDatasets(config = readConfig()): Promise<DatasetRecord[]> {
-  return withLock(() => readStore(config).datasets);
+  return withLock(async () => (await readStore(config)).datasets);
 }
 
 export function getDataset(id: string, config = readConfig()): Promise<DatasetRecord> {
-  return withLock(() => {
-    const dataset = readStore(config).datasets.find((entry) => entry.id === id);
+  return withLock(async () => {
+    const dataset = (await readStore(config)).datasets.find((entry) => entry.id === id);
     if (!dataset) throw new HalflifeError(404, "DATASET_NOT_FOUND", `dataset ${id} not found`);
     return dataset;
   });
@@ -431,7 +473,7 @@ export async function postSnapshot(input: PostSnapshotInput, config = readConfig
   if (typeof parsed !== "object" || parsed === null) throw new HalflifeError(400, "BAD_PAYLOAD", "payload must be an object");
   const payloadHash = hashCanonical(input.canonical);
 
-  return mutate(config, (store) => {
+  const result = await mutate(config, (store) => {
     const latest = [...store.snapshots].reverse().find((entry) => entry.datasetId === dataset.id);
     if (latest && latest.payloadHash.toLowerCase() === payloadHash.toLowerCase() && !input.force) {
       return { posted: false, reason: "source unchanged", payloadHash };
@@ -451,10 +493,23 @@ export async function postSnapshot(input: PostSnapshotInput, config = readConfig
       demand: dataset.demand,
       status: "FRESH",
     };
-    writeFileSync(snapshotPath(config, id), input.canonical, "utf8");
     store.snapshots.push(snapshot);
     return { posted: true, snapshot, payloadHash };
   });
+
+  if (result.posted && "snapshot" in result && result.snapshot) {
+    if (config.mongoUri) {
+      const payloads = await mongoCollection<MongoPayloadDoc>(config.mongoUri, mongoDbName(config), "payloads");
+      await payloads.replaceOne(
+        { _id: result.snapshot.id },
+        { canonical: input.canonical, createdAt: nowSec() },
+        { upsert: true },
+      );
+    } else {
+      writeFileSync(snapshotPath(config, result.snapshot.id), input.canonical, "utf8");
+    }
+  }
+  return result;
 }
 
 export async function readPayload(
@@ -462,6 +517,12 @@ export async function readPayload(
   config = readConfig(),
 ): Promise<{ snapshot: SnapshotRecord; canonical: string; payload: unknown }> {
   const snapshot = await getSnapshot(id, config);
+  if (config.mongoUri) {
+    const payloads = await mongoCollection<MongoPayloadDoc>(config.mongoUri, mongoDbName(config), "payloads");
+    const doc = await payloads.findOne({ _id: id });
+    if (!doc) throw new HalflifeError(410, "PAYLOAD_GONE", `payload for snapshot ${id} is missing`);
+    return { snapshot, canonical: doc.canonical, payload: JSON.parse(doc.canonical) as unknown };
+  }
   const path = snapshotPath(config, id);
   if (!existsSync(path)) throw new HalflifeError(410, "PAYLOAD_GONE", `payload for snapshot ${id} is missing`);
   const canonical = readFileSync(path, "utf8");
@@ -469,8 +530,8 @@ export async function readPayload(
 }
 
 export function getSnapshot(id: string, config = readConfig()): Promise<SnapshotRecord> {
-  return withLock(() => {
-    const snapshot = readStore(config).snapshots.find((entry) => entry.id === id);
+  return withLock(async () => {
+    const snapshot = (await readStore(config)).snapshots.find((entry) => entry.id === id);
     if (!snapshot) throw new HalflifeError(404, "SNAPSHOT_NOT_FOUND", `snapshot ${id} not found`);
     return snapshot;
   });
@@ -480,8 +541,8 @@ export function listSnapshots(
   opts: { datasetId?: string; onlyFresh?: boolean; at?: number; limit?: number } = {},
   config = readConfig(),
 ): Promise<SnapshotView[]> {
-  return withLock(() => {
-    const store = readStore(config);
+  return withLock(async () => {
+    const store = await readStore(config);
     const at = opts.at ?? nowSec();
     return viewsFor(store, config, at)
       .filter((view) => (opts.datasetId ? view.datasetId === opts.datasetId : true))
@@ -829,8 +890,9 @@ export function listLedger(
   opts: { limit?: number; snapshotId?: string; payer?: string; datasetId?: string } = {},
   config = readConfig(),
 ): Promise<LedgerEntry[]> {
-  return withLock(() => {
-    return readStore(config).ledger
+  return withLock(async () => {
+    const store = await readStore(config);
+    return store.ledger
       .filter((entry) => (opts.snapshotId ? entry.snapshotId === opts.snapshotId : true))
       .filter((entry) => (opts.payer ? entry.payer.toLowerCase() === opts.payer.toLowerCase() : true))
       .filter((entry) => (opts.datasetId ? entry.datasetId === opts.datasetId : true))
