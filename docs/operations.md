@@ -344,3 +344,55 @@ Before running with real value:
 - [ ] Test token association, insufficient balance, and stale-payload paths.
 - [ ] Keep `HALFLIFE_MAX_BUY_USD` and `HALFLIFE_HOURLY_BUDGET_USD` conservative for any
       server-side buyer.
+
+## 16. Sentinel agent
+
+The autonomous agent is an optional workspace that shares the buyer key by default.
+
+```bash
+npm run agent:deploy          # deploy HalflifeMarket (once)
+npm run agent:identity        # create HCS topics + publish HCS-11 profile
+npm run agent:cycle           # one full cycle
+npm run agent:cycle -- --no-llm
+npm run agent:status
+npm run agent -- verify
+```
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `AGENT_ACCOUNT_ID` / `AGENT_PRIVATE_KEY` | buyer | agent account and ECDSA key |
+| `AGENT_RPC_URL` | HashIO testnet | EVM JSON-RPC for reads |
+| `AGENT_MARKET_ADDRESS` / `AGENT_CONTRACT_ID` | deployment file | `HalflifeMarket` |
+| `AGENT_IDENTITY_TOPIC_ID` / `AGENT_AUDIT_TOPIC_ID` | identity file | HCS topics |
+| `AGENT_DATASETS` | `1,3,4` | feeds to buy each cycle |
+| `AGENT_QUESTION` | live Polymarket question | market question override |
+| `AGENT_MARKET_HOURS` | `1` | default close horizon |
+| `AGENT_MAX_STAKE_HBAR` | `2` | single-trade cap |
+| `AGENT_DAILY_BUDGET_HBAR` | `8` | cumulative daily cap |
+| `AGENT_MAX_DATA_USD` | `6` | per-snapshot data cap |
+| `AGENT_MAX_DATA_SPEND_USD` | `12` | per-cycle data cap |
+| `AGENT_MIN_CONFIDENCE` | `0.6` | analyst confidence floor |
+| `AGENT_MIN_EDGE_BPS` | `400` | minimum mispricing |
+| `AGENT_MAX_DATA_AGE_SECONDS` | `900` | freshness bound |
+| `AGENT_APPROVAL_THRESHOLD_HBAR` | `1.5` | human approval threshold |
+| `AGENT_AUTO_APPROVE` | `false` | skip the human gate |
+| `AGENT_KILL_SWITCH_FILE` | `.halflife/agent/STOP` | emergency stop |
+| `AGENT_LLM_ENABLED` | `true` | use the analyst/risk LLMs |
+| `AGENT_LLM_MODEL` | `opencode-go/deepseek-v4.1-flash` | model |
+| `AGENT_LLM_AGENT` | empty | optional opencode agent; empty uses the runtime default |
+| `AGENT_LLM_TIMEOUT_MS` | `180000` | per-call timeout |
+| `AGENT_STATE_DIR` | `.halflife/agent` | state, identity, audit records |
+
+Sentinel ignores the ambient `OPENCODE_AGENT`; set `AGENT_LLM_AGENT` only if you want a
+specific agent. If the LLM is unavailable, the deterministic baseline still runs and the record
+is labelled `fallback`.
+
+Common failures:
+
+| Symptom | Fix |
+|---|---|
+| `no data purchased` / `no snapshot younger than` | `npm run ingest`, then retry |
+| `Agent not found` in the cycle note | leave `AGENT_LLM_AGENT` empty or set a real agent |
+| `BetTooSmall` on a fresh contract | redeploy with `npm run agent:deploy -- --force` (100,000 tinybars) |
+| `CONTRACT_REVERT_EXECUTED` | read the mirror-node `contracts/results` entry for the tx |
+| HCS audit looks like several fragments | `readTopicMessages` already rejoins chunks by initial tx id |

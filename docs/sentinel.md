@@ -79,7 +79,9 @@ The analyst receives the question, the on-chain market, the paid payloads, prove
 
 The model is asked to estimate the probability first, then compare it to the on-chain implied probability. **Edge = estimate − implied**, in basis points and in the direction of the trade. A `buy_no` is the mirror of a negative edge.
 
-The LLM is optional. If it is disabled, unreachable, or returns invalid JSON, a deterministic **fade-the-extremes** baseline is used: it buys NO when Polymarket YES ≥ 72%, buys YES when ≤ 28%, and holds otherwise. The record's `decision.engine` says which brain produced the call.
+The LLM is optional. `AGENT_LLM_AGENT` is blank by default so `opencode run` uses the
+runtime's default agent; the ambient `OPENCODE_AGENT` is deliberately ignored. If the LLM is
+disabled, unreachable, or returns invalid JSON, a deterministic **fade-the-extremes** baseline is used: it buys NO when Polymarket YES ≥ 72%, buys YES when ≤ 28%, and holds otherwise. The record's `decision.engine` says which brain produced the call.
 
 ### 3.2 Hard guardrails (deterministic)
 

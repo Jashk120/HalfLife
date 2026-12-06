@@ -20,7 +20,7 @@ npm run agent:identity # once; creates topics + HCS-11 profile
 npm run agent:status   # sanity check: balance, identity, markets, audit
 ```
 
-If you want the LLM analyst, make sure `opencode` is installed and `AGENT_LLM_MODEL` points at a working model. Otherwise record the `--no-llm` path; the decision engine is labelled `fallback` in the dashboard and audit.
+If you want the LLM analyst, make sure `opencode` is installed and `AGENT_LLM_MODEL` points at a working model. Leave `AGENT_LLM_AGENT` empty to use the runtime's default agent; Sentinel ignores `OPENCODE_AGENT`. Otherwise record the `--no-llm` path; the decision engine is labelled `fallback` in the dashboard and audit.
 
 ## 0:00–0:40 — the data market
 
