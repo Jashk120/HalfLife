@@ -18,6 +18,10 @@ for (const candidate of [".env.local", ".env"]) {
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  experimental: {
+    // Keep the security-upgrade reminder on; the upgrade itself is manual.
+    agentUpgrade: "security",
+  },
   transpilePackages: ["@halflife/core"],
   serverExternalPackages: ["viem", "@hiero-ledger/sdk", "@hiero-ledger/proto"],
   turbopack: {
